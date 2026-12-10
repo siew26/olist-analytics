@@ -1,0 +1,14 @@
+name: olist
+channels:
+  - defaults
+dependencies:
+  - matplotlib
+  - python=3.12
+  - scipy
+  - pandas
+  - seaborn
+  - ipykernel
+  - sqlalchemy
+  - scikit-learn
+  - psycopg2
+prefix: C:\Users\thoma\Anaconda\envs\olist

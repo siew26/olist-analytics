@@ -14,9 +14,6 @@ The headline question for v1: how much do late deliveries lower review scores, a
 5.	Which sellers have both high volume and a high late-delivery rate?
 
 ## Metric definitions
-Every number in the dashboard and write-up uses these definitions. Change them here first if they change.
-
-## Metric definitions
 
 Every number in the dashboard and write-up uses these definitions.
 
@@ -44,3 +41,20 @@ v1 is finished and published before v2 starts; v2 adds files and dashboard pages
 | Dashboard | Executive overview + Operations pages | Customer page |
 
 **Out of scope for both versions:** margin and profit analysis, demand forecasting, live data refresh, and review-text sentiment analysis.
+
+## Project structure
+
+| File | What it does |
+|---|---|
+| `sql/01_schema.sql` | Creates the 9 tables with keys |
+| `sql/02_load.sql` | Loads the Kaggle CSVs (run in psql) and checks row counts |
+| `sql/03_q1_revenue_trend.sql` | Data checks + Q1: revenue, orders and AOV by month |
+| `sql/04_q2_categories_states.sql` | Data checks + Q2: top categories and states |
+| `sql/05_q3_late_delivery_rate.sql` | Data checks + Q3: late-delivery rate overall, by state and by seller |
+| `sql/06_q4_late_vs_reviews.sql` | Data checks + Q4: review scores for late vs on-time orders |
+| `sql/07_q5_seller_action_list.sql` | Q5: high-volume sellers with above-average late rates |
+| `sql/08_views.sql` | Views for the Power BI dashboard (next step) |
+| `docs/ERD.pgerd.png` | Entity-relationship diagram |
+| `docs/data_quality_log.md` | Data issues found and the decision for each (in progress) |
+
+Run the SQL files in number order.
