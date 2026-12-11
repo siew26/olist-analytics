@@ -36,8 +36,8 @@ v1 is finished and published before v2 starts; v2 adds files and dashboard pages
 | | v1: sales and delivery | v2: customer health |
 |---|---|---|
 | Questions | 1–5 | 6–10 |
-| SQL | Schema for all 9 tables, load scripts, `vw_monthly_sales`, `vw_delivery_performance`, `vw_seller_performance` | `vw_customer_rfm`, `vw_cohort_retention` |
-| Python | Cleaning notebook; delivery-vs-review analysis with a significance test | RFM scoring, k-means segmentation, cohort heatmap |
+| SQL | Schema for all 9 tables, load scripts, data checks and Q1–Q5 queries, views `vw_orders` and `vw_order_items` | `vw_customer_rfm`, `vw_cohort_retention` |
+| Python | Validation and exploration notebook; delivery-vs-review analysis with a significance test | RFM scoring, k-means segmentation, cohort heatmap |
 | Dashboard | Executive overview + Operations pages | Customer page |
 
 **Out of scope for both versions:** margin and profit analysis, demand forecasting, live data refresh, and review-text sentiment analysis.
@@ -53,7 +53,9 @@ v1 is finished and published before v2 starts; v2 adds files and dashboard pages
 | `sql/05_q3_late_delivery_rate.sql` | Data checks + Q3: late-delivery rate overall, by state and by seller |
 | `sql/06_q4_late_vs_reviews.sql` | Data checks + Q4: review scores for late vs on-time orders |
 | `sql/07_q5_seller_action_list.sql` | Q5: high-volume sellers with above-average late rates |
-| `sql/08_views.sql` | Views for the Power BI dashboard (next step) |
+| `sql/08_views.sql` | Views for Power BI: `vw_orders` (one row per delivered order) and `vw_order_items` (one row per order item) |
+| `sql/09_tests.sql` | 18 data tests on the views; every test should show 0 failures |
+| `notebooks/01_validation_eda.ipynb` | Loads the views in Python, checks types, grain and totals, explores distributions and outliers |
 | `docs/ERD.pgerd.png` | Entity-relationship diagram |
 | `docs/data_quality_log.md` | Data issues found and the decision for each (in progress) |
 
