@@ -4,7 +4,7 @@ Every data issue found in the Olist dataset, how big it is, what it affects, and
 Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09_tests.sql`.
 
 **Reporting scope:** delivered orders purchased Feb 2017 – Aug 2018.
-**Last updated:** 11 Dec 2026
+**Last updated:** 15 Dec 2026
 
 ## Findings
 
@@ -30,18 +30,24 @@ Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09
 | Approval before purchase | 0 orders |
 | Delivery before purchase | 0 orders |
 | Missing estimated delivery date | 0 orders |
-| Review score outside 1–5 | _(TBC)_ |
-| Price missing or ≤ 0 | _(TBC)_ |
+| Review score outside 1–5 | 0 (range 1 to 5; notebook 01, section 6) |
+| Price missing or ≤ 0 | 0 (price range BRL 0.85 to 6,735; notebook 01, section 6) |
 | Orders with no customer state | 0 |
 
-## To add on Mon 14 Dec (notebook `01_validation_eda.ipynb`)
+## Findings from notebook `01_validation_eda.ipynb` (14–15 Dec)
 
 | # | Table / column | Finding | Size | Impact | Decision | Where applied |
 |---|---|---|---|---|---|---|
-| 13 | `vw_orders.delivery_days` | _(outliers, e.g. very long deliveries)_ | | | | |
-| 14 | `vw_order_items.price` | _(outliers, e.g. very high prices)_ | | | | |
-| 15 | `customer_city` / `seller_city` | _(spelling or accent differences)_ | | | | |
-| 16 | `product_category` | _(naming, e.g. underscores)_ | | | | |
+| 13 | `vw_orders.late_days` | Deliveries usually arrive well before the estimated date | Median 12 days early (mean 11.7) | The late rate (6.8%) is low partly because the estimates are generous | Report as an insight; use the median | README |
+| 14 | `vw_orders.delivery_days` | Long tail of delivery times | 289 orders over 60 days (0.3%); maximum 210 days | Real delays; they raise the average | Kept; report medians alongside averages | — |
+| 15 | `vw_orders.order_delivered_customer_date` | 28 orders over 60 days all recorded as delivered on 19 Sep 2017 (8 of the 10 longest deliveries, between 14:00 and 17:15, to different states). Largest cluster of any date; the next highest is 10. May be a backlog delivered at once or a bulk status update | 28 orders | Negligible: about +0.05 days on the average delivery time; late rate unchanged (late either way) | Kept as recorded. **Open question for operations:** confirm the actual delivery dates | — |
+| 16 | `vw_orders.order_estimated_delivery_date` | Estimated dates 3–5 months after purchase, while the delivery itself was normal | 28 orders arrived 60+ days early; most extreme 147 days | Pulls the mean of `late_days` down | Kept; use the median | — |
+| 17 | `vw_order_items.price` | Very expensive items, up to BRL 6,735 (computers, appliances, art, instruments, consoles) | Top 10 checked | None; plausible | Kept | — |
+| 18 | `vw_order_items.freight_value` | Items with zero freight | 381 items (0.3%) | None; likely free-shipping promotions | Kept | — |
+| 19 | `vw_orders.late_bucket` | The ">10 days" bucket spans 11 to 188 days | Late orders | Hides the most serious delays | To consider: split into 11–30 and >30 days | `08_views.sql` |
+| 20 | `vw_order_items.product_category` | Category names in snake_case (e.g. `bed_bath_table`) | All categories | Hard to read on the dashboard | To do: replace underscores and capitalise for display | `08_views.sql` |
+| 21 | `customer_city` | Top 20 cities checked: consistent lowercase, no accents, no near-duplicates | Top 20 cities | None | No action | — |
+| 22 | `vw_orders.delivery_days` | One order delivered on the day of purchase | 1 order | None | Kept (plausible local delivery) | — |
 
 ## Data limitations (for the README)
 
@@ -49,3 +55,5 @@ Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09
 - Data is from Brazil, 2016–2018; results illustrate the method rather than current behaviour.
 - Partial months are excluded, so all figures cover Feb 2017 – Aug 2018 only.
 - About 1% of revenue has no product category.
+- 28 orders recorded as delivered on 19 Sep 2017 after 60+ days need confirmation from operations; their effect on the results is negligible.
+- Delivery estimates are generous (orders arrive about 12 days early at the median), so "on time" does not necessarily mean fast.
