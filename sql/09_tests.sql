@@ -36,10 +36,10 @@ t06 as (  -- is_late is null exactly when there is no delivered date
     select * from vw_orders
     where (is_late is null) <> (order_delivered_customer_date is null)
 ),
-t07 as (  -- late orders have a bucket; on-time orders do not
+t07 as (  -- late_bucket matches is_late
     select * from vw_orders
-    where (is_late = 1 and late_bucket is null)
-       or (coalesce(is_late, 0) = 0 and late_bucket is not null)
+    where (is_late = 1 and (late_bucket is null or late_bucket='On time'))
+       or (coalesce(is_late, 0) = 0 and late_bucket <> 'On time')
 ),
 t08 as (  -- no delivery before purchase
     select * from vw_orders

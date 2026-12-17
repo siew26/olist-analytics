@@ -1,5 +1,5 @@
--- drop view if exists vw_orders;
 -- drop view if exists vw_order_items;
+--drop view if exists vw_orders;
 
 create view vw_orders as (
 with latest_review as (
@@ -41,12 +41,16 @@ and order_status='delivered'
 
 select
 *,
-case when late_days between 1 and 2 then '1-2'
+case 
+when late_days <=0 then 'On time'
+when late_days between 1 and 2 then '1-2'
 when late_days between 3 and 5 then '3-5'
 when late_days between 6 and 10 then '6-10'
 when late_days >10 then '>10'
 end as late_bucket,
-case when late_days between 1 and 2 then '1'
+case 
+when late_days <=0 then '0'
+when late_days between 1 and 2 then '1'
 when late_days between 3 and 5 then '2'
 when late_days between 6 and 10 then '3'
 when late_days >10 then '4'
