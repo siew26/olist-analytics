@@ -4,23 +4,23 @@ Every data issue found in the Olist dataset, how big it is, what it affects, and
 Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09_tests.sql`.
 
 **Reporting scope:** delivered orders purchased Feb 2017 – Aug 2018.
-**Last updated:** 15 Dec 2026
+**Last updated:** 17 Dec 2026
 
 ## Findings
 
 | # | Table / column | Finding | Size | Impact | Decision | Where applied |
 |---|---|---|---|---|---|---|
-| 1 | `orders.order_purchase_timestamp` | Partial months at both ends: Sep–Dec 2016 are sparse, Jan 2017 has no orders on 1–4 Jan, and Sep–Oct 2018 are cut off | _(orders excluded: TBC)_ | Monthly trends would show a false rise and drop | Use complete months only: Feb 2017 – Aug 2018 | `08_views.sql` |
+| 1 | `orders.order_purchase_timestamp` | Partial months at both ends: Sep–Dec 2016 are sparse, Jan 2017 has no orders on 1–4 Jan, and Sep–Oct 2018 are cut off | 1,149 of 99,441 orders (1,129 before Feb 2017, 20 after Aug 2018); 1,017 of them delivered | Monthly trends would show a false rise and drop | Use complete months only: Feb 2017 – Aug 2018 | `08_views.sql` |
 | 2 | `orders.order_approved_at` | No approvals after 3 Sep 2018, although purchases run to 17 Oct 2018 | Last ~6 weeks of data | Confirms the last weeks are incomplete | Supports finding 1 | — |
 | 3 | `orders.order_status` | 3% of orders are not delivered (shipped, cancelled, unavailable, invoiced, processing, created, approved) | 2,963 of 99,441 orders | Revenue and delivery metrics would include orders that never arrived | Delivered orders only | `08_views.sql` |
 | 4 | `orders.order_delivered_customer_date` | Delivered orders with no customer delivery date | 8 orders | Cannot tell whether they were late | `is_late` = null, so they are excluded from late % | `08_views.sql` |
 | 5 | `orders.order_status` | Cancelled orders that have a customer delivery date | 6 orders | Would add to delivery metrics | Excluded by the delivered-only rule | `08_views.sql` |
 | 6 | `orders` / `order_items` | Orders with no items: mostly unavailable (603) and cancelled (164); also 2 invoiced and 1 shipped | 775 orders; none delivered | None for delivered orders, so the inner join is safe | Note only; 2 invoiced and 1 shipped with no items is a minor anomaly | — |
-| 7 | `order_reviews` | Some orders have more than one review | _(TBC: orders with more than 1 review)_ | Orders double-counted in review metrics and duplicated in joins | Keep the latest answered review per order | `08_views.sql` |
+| 7 | `order_reviews` | Some orders have more than one review | 547 orders (551 extra review rows; at most 3 reviews per order); 517 in scope | Orders double-counted in review metrics and duplicated in joins | Keep the latest answered review per order | `08_views.sql` |
 | 8 | `order_reviews` | Delivered orders with no review | 634 orders | Not part of review metrics | `review_score` = null; excluded from review averages | `08_views.sql` |
-| 9 | `order_reviews.review_answer_timestamp` | Reviews answered before the parcel was delivered | 4,341 reviews _(late vs on time: TBC)_ | Explains part of the low scores for late orders | Keep; reported as an insight | README |
+| 9 | `order_reviews.review_answer_timestamp` | Reviews answered before the parcel was delivered | 4,341 reviews (in scope, answer date before delivery date): 4,091 late orders, 250 on time. So 64% of the 6,357 late orders were reviewed before arrival | Explains most of the gap: using only reviews answered after delivery, late orders score 0.57 stars lower instead of 2.02 (notebook 02, section 6b) | Keep; reported as an insight | README, notebook 02 |
 | 10 | `products.product_category_name` | Products with no category (610) and categories with no English translation (13 products) | 1.40% of items, 1.29% of revenue | Category charts | Show English name, else Portuguese, else 'undefined' | `08_views.sql` |
-| 11 | `order_items.seller_id` | Orders with items from several sellers | _(TBC: number of orders)_ | A late order counts against each seller in it | Count it against every seller in the order | `07_q5_seller_action_list.sql`, `vw_order_items` |
+| 11 | `order_items.seller_id` | Orders with items from several sellers | 1,268 of 95,461 orders in scope (1.3%) | A late order counts against each seller in it | Count it against every seller in the order | `07_q5_seller_action_list.sql`, `vw_order_items` |
 | 12 | `order_reviews.review_creation_date` | Despite its name, this is when the survey was sent, not when the review was written | All reviews | Using it as the review date would be misleading | Use `review_answer_timestamp` for answer timing | `06_q4`, `08_views.sql` |
 
 ## Checks that passed (no issue found)

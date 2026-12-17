@@ -11,4 +11,4 @@ dependencies:
   - sqlalchemy
   - scikit-learn
   - psycopg2
-prefix: C:\Users\thoma\Anaconda\envs\olist
+  - pingouin

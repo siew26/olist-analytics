@@ -91,7 +91,17 @@ round(revenue/total_order,2) as aov
 from main
 order by 1
 ;
-
+select
+count(distinct a.order_id) as total_order,
+sum(b.price) as revenue,
+sum(b.price)/count(distinct a.order_id) as aov
+from public.orders a
+inner join public.order_items b on a.order_id=b.order_id
+where a.order_status='delivered'
+and a.order_purchase_timestamp>='2017-02-01'
+and a.order_purchase_timestamp<'2018-09-01'
+-- 95461	13069228.77	136.9064724861461749
+;
 -- reconciliation: should equal the sum of total_order in Q1
 select count(*)
 from public.orders
