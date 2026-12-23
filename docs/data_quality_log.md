@@ -4,7 +4,7 @@ Every data issue found in the Olist dataset, how big it is, what it affects, and
 Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09_tests.sql`.
 
 **Reporting scope:** delivered orders purchased Feb 2017 – Aug 2018.
-**Last updated:** 17 Dec 2026
+**Last updated:** 23 Dec 2026
 
 ## Findings
 
@@ -18,7 +18,7 @@ Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09
 | 6 | `orders` / `order_items` | Orders with no items: mostly unavailable (603) and cancelled (164); also 2 invoiced and 1 shipped | 775 orders; none delivered | None for delivered orders, so the inner join is safe | Note only; 2 invoiced and 1 shipped with no items is a minor anomaly | — |
 | 7 | `order_reviews` | Some orders have more than one review | 547 orders (551 extra review rows; at most 3 reviews per order); 517 in scope | Orders double-counted in review metrics and duplicated in joins | Keep the latest answered review per order | `08_views.sql` |
 | 8 | `order_reviews` | Delivered orders with no review | 634 orders | Not part of review metrics | `review_score` = null; excluded from review averages | `08_views.sql` |
-| 9 | `order_reviews.review_answer_timestamp` | Reviews answered before the parcel was delivered | 4,341 reviews (in scope, answer date before delivery date): 4,091 late orders, 250 on time. So 64% of the 6,357 late orders were reviewed before arrival | Explains most of the gap: using only reviews answered after delivery, late orders score 0.57 stars lower instead of 2.02 (notebook 02, section 6b) | Keep; reported as an insight | README, notebook 02 |
+| 9 | `order_reviews.review_answer_timestamp` | Reviews answered before the parcel was delivered | 4,341 reviews (in scope, answer date before delivery date): 4,091 late orders, 250 on time. So 64% of the 6,357 reviewed late orders were reviewed before arrival. At order level, using the latest review per order (the rule in `vw_orders`), the count is 4,067 of 6,357 (64.0%); the dashboard measure and the README use this figure | Explains most of the gap: using only reviews answered after delivery, late orders score 0.57 stars lower instead of 2.02 (notebook 02, section 6b) | Keep; reported as an insight. Flag `reviewed_before_delivery` added to `vw_orders` | README, notebook 02, `08_views.sql`, dashboard |
 | 10 | `products.product_category_name` | Products with no category (610) and categories with no English translation (13 products) | 1.40% of items, 1.29% of revenue | Category charts | Show English name, else Portuguese, else 'undefined' | `08_views.sql` |
 | 11 | `order_items.seller_id` | Orders with items from several sellers | 1,268 of 95,461 orders in scope (1.3%) | A late order counts against each seller in it | Count it against every seller in the order | `07_q5_seller_action_list.sql`, `vw_order_items` |
 | 12 | `order_reviews.review_creation_date` | Despite its name, this is when the survey was sent, not when the review was written | All reviews | Using it as the review date would be misleading | Use `review_answer_timestamp` for answer timing | `06_q4`, `08_views.sql` |
@@ -45,9 +45,15 @@ Decisions are applied once (mostly in `sql/08_views.sql`) and checked by `sql/09
 | 17 | `vw_order_items.price` | Very expensive items, up to BRL 6,735 (computers, appliances, art, instruments, consoles) | Top 10 checked | None; plausible | Kept | — |
 | 18 | `vw_order_items.freight_value` | Items with zero freight | 381 items (0.3%) | None; likely free-shipping promotions | Kept | — |
 | 19 | `vw_orders.late_bucket` | The ">10 days" bucket spans 11 to 188 days | Late orders | Hides the most serious delays | To consider: split into 11–30 and >30 days | `08_views.sql` |
-| 20 | `vw_order_items.product_category` | Category names in snake_case (e.g. `bed_bath_table`) | All categories | Hard to read on the dashboard | To do: replace underscores and capitalise for display | `08_views.sql` |
+| 20 | `vw_order_items.product_category` | Category names in snake_case (e.g. `bed_bath_table`) | All categories | Hard to read on the dashboard | Done (23 Dec): underscores replaced and words capitalised in `vw_order_items` (e.g. Health Beauty) | `08_views.sql` |
 | 21 | `customer_city` | Top 20 cities checked: consistent lowercase, no accents, no near-duplicates | Top 20 cities | None | No action | — |
 | 22 | `vw_orders.delivery_days` | One order delivered on the day of purchase | 1 order | None | Kept (plausible local delivery) | — |
+
+## Finding from `sql/10_late_spike_investigation.sql` (23 Dec)
+
+| # | Table / column | Finding | Size | Impact | Decision | Where applied |
+|---|---|---|---|---|---|---|
+| 23 | `vw_orders.is_late` by purchase month | Late rate jumps to 14.1% for orders bought in Feb 2018 and 19.0% in Mar 2018 (normal months: 3–7%). Order volume was flat (about 1,500–1,850 a week, the same as January), and sellers handed parcels to the carrier as fast as usual (median 2–3 days; 89% of March's late orders left the seller on time). The extra time was on the carrier side: median carrier time rose from 7 to 10–11 days, while the median promised time fell to 22 days in March. It started with orders bought around Carnival (12–18 Feb), peaked for orders bought 26 Feb – 18 Mar (33% late outside SP, 15% in SP), and was back to normal by mid-April. Worst outside SP: RJ 34% (normally 5%), BA 26%, SC 22% | 2,254 late orders in Feb–Mar 2018 | Explains the spike on the Late % by month chart; these two months hold 35% of all late orders in the 19-month scope | Kept: real delays, not a data error. Reported as an insight. A national postal strike on 11–13 Mar 2018 falls inside the peak, but the rise began about three weeks earlier, so it can only be part of the cause. **Open question for operations:** which carriers and routes were delayed (the dataset does not name the carrier) | README, dashboard |
 
 ## Data limitations (for the README)
 

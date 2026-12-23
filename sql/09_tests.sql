@@ -102,6 +102,12 @@ t18 as (  -- late order count matches
     where (select sum(is_late) from vw_orders)
        <> (select count(*) from raw_orders
            where order_delivered_customer_date::date > order_estimated_delivery_date::date)
+),
+t19 as (  -- reviewed_before_delivery is 0 or 1, and null only if no review or no delivery date
+    select * from vw_orders
+    where (reviewed_before_delivery is null)
+          <> (review_answer_timestamp is null or order_delivered_customer_date is null)
+       or reviewed_before_delivery not in (0, 1)
 )
 
 select '01 vw_orders: order_id unique'                     as test, count(*) as failures from t01
@@ -122,4 +128,5 @@ union all select '15 items: is_late matches vw_orders',              count(*) fr
 union all select '16 reconcile: order count = raw',                  count(*) from t16
 union all select '17 reconcile: revenue = raw',                      count(*) from t17
 union all select '18 reconcile: late orders = raw',                  count(*) from t18
+union all select '19 vw_orders: reviewed_before_delivery valid',     count(*) from t19
 order by test;
